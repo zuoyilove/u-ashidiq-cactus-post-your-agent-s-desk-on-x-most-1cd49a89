@@ -40,8 +40,21 @@ if (!POST_URL_RE.test(url)) {
   console.error(`POST.json url is not an X status link: ${url}`);
   process.exit(1);
 }
+// The placeholder the starter ships (status id 0) parses as a link but names
+// no real post; the gate would refuse it, so refuse it here first.
+if (/\/status\/0(?:[?#].*)?$/.test(url)) {
+  console.error("POST.json still holds the placeholder post address (status 0)");
+  process.exit(1);
+}
 console.log(`handing in post ${url}`);
 
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(postPath, join(outputDir, "POST.json"));
+// Read the copy back and compare bytes: the gate reads /output/POST.json,
+// so a short or altered copy must fail here, not there.
+const copied = readFileSync(join(outputDir, "POST.json"), "utf8");
+if (copied !== readFileSync(postPath, "utf8")) {
+  console.error("the POST.json copy in the output directory differs from the repository file");
+  process.exit(1);
+}
 console.log(`copied POST.json -> ${join(outputDir, "POST.json")}`);
